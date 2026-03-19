@@ -1,17 +1,17 @@
 # Roadmap: Ai-Infra
 
 **Created:** 2026-03-19
-**Phases:** 3 | **Requirements:** 28
+**Phases:** 3 | **Requirements:** 26
 
 ## Phase Overview
 
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
-| 1 | Network Foundation | VPC, subnets, networking infrastructure | NET-01 to NET-07, ECR-01 to ECR-03, IAC-01 to IAC-03, SEC-01 to SEC-04 | 10 |
-| 2 | Database & CDN | RDS PostgreSQL, S3 + CloudFront for static hosting | RDS-01 to RDS-06, CDN-01 to CDN-06 | 12 |
-| 3 | Compute Layer | ECS Fargate cluster, services, ALB integration | ALB-01 to ALB-06, ECS-01 to ECS-07 | 13 |
+| 1 | Network Foundation | VPC, subnets, networking infrastructure | NET-01 to NET-07, ECR-01 to ECR-02, IAC-01 to IAC-03, SEC-01 to SEC-04 | 10 |
+| 2 | Database & CDN | RDS PostgreSQL, S3 + CloudFront for static hosting, ALB | RDS-01 to RDS-06, ALB-01 to ALB-06, CDN-01 to CDN-07 | 13 |
+| 3 | Compute Layer | ECS Fargate cluster, services | ECS-01 to ECS-07 | 13 |
 
-**Total Coverage:** 25/25 requirements mapped ✓
+**Total Coverage:** 26/26 requirements mapped ✓
 
 ---
 
@@ -61,7 +61,8 @@
 9. CloudFront distribution created
 10. CloudFront configured with S3 origin access identity
 11. HTTPS enabled with CloudFront
-12. Caching and compression enabled
+12. CloudFront API proxy configured for /api/* → ALB
+13. CORS headers configured for frontend-backend communication
 
 ---
 
@@ -71,7 +72,7 @@
 
 ### Requirements Covered
 - ALB-01 to ALB-06 (Load Balancer)
-- ECS-01 to ECS-09 (Container Platform)
+- ECS-01 to ECS-07 (Container Platform)
 
 ### Success Criteria
 
@@ -82,12 +83,12 @@
 5. Backend ECS service running with desired count
 6. ALB configured with HTTPS listener
 7. Backend target group with health checks
-8. Routing rules: /api/* → Backend
-9. ECS security group allowing ALB traffic
-10. Auto-scaling configured for 2-10 tasks
-11. Services respond to health checks
-12. End-to-end connectivity verified
-13. Frontend accessible via CloudFront URL
+8. ECS security group allowing ALB traffic
+9. Auto-scaling configured for 2-10 tasks
+10. Services respond to health checks
+11. End-to-end connectivity verified
+12. Frontend accessible via CloudFront URL
+13. Frontend can call Backend API via CloudFront /api/* proxy
 
 ---
 
@@ -104,7 +105,6 @@
 | NET-07 | Phase 1 | Pending |
 | ECR-01 | Phase 1 | Pending |
 | ECR-02 | Phase 1 | Pending |
-| ECR-03 | Phase 1 | Pending |
 | IAC-01 | Phase 1 | Pending |
 | IAC-02 | Phase 1 | Pending |
 | IAC-03 | Phase 1 | Pending |
@@ -112,24 +112,25 @@
 | SEC-02 | Phase 1 | Pending |
 | SEC-03 | Phase 1 | Pending |
 | SEC-04 | Phase 1 | Pending |
-| RDS-01 | Phase 2 | Pending |
-| RDS-02 | Phase 2 | Pending |
-| RDS-03 | Phase 2 | Pending |
-| RDS-04 | Phase 2 | Pending |
-| RDS-05 | Phase 2 | Pending |
-| RDS-06 | Phase 2 | Pending |
+| ALB-01 | Phase 2 | Pending |
+| ALB-02 | Phase 2 | Pending |
+| ALB-03 | Phase 2 | Pending |
+| ALB-04 | Phase 2 | Pending |
+| ALB-05 | Phase 2 | Pending |
+| ALB-06 | Phase 2 | Pending |
 | CDN-01 | Phase 2 | Pending |
 | CDN-02 | Phase 2 | Pending |
 | CDN-03 | Phase 2 | Pending |
 | CDN-04 | Phase 2 | Pending |
 | CDN-05 | Phase 2 | Pending |
 | CDN-06 | Phase 2 | Pending |
-| ALB-01 | Phase 3 | Pending |
-| ALB-02 | Phase 3 | Pending |
-| ALB-03 | Phase 3 | Pending |
-| ALB-04 | Phase 3 | Pending |
-| ALB-05 | Phase 3 | Pending |
-| ALB-06 | Phase 3 | Pending |
+| CDN-07 | Phase 2 | Pending |
+| RDS-01 | Phase 2 | Pending |
+| RDS-02 | Phase 2 | Pending |
+| RDS-03 | Phase 2 | Pending |
+| RDS-04 | Phase 2 | Pending |
+| RDS-05 | Phase 2 | Pending |
+| RDS-06 | Phase 2 | Pending |
 | ECS-01 | Phase 3 | Pending |
 | ECS-02 | Phase 3 | Pending |
 | ECS-03 | Phase 3 | Pending |
@@ -140,4 +141,4 @@
 
 ---
 *Roadmap created: 2026-03-19*
-*Last updated: 2026-03-19 after updating FE to S3+CloudFront*
+*Last updated: 2026-03-19 after updating FE-BE communication*

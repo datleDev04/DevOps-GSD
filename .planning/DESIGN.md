@@ -150,17 +150,114 @@ sequenceDiagram
     participant ECS_Backend
     participant RDS
     
-    User->>CloudFront: HTTPS Request (static assets)
-    CloudFront->>S3: Fetch from origin (if not cached)
-    S3-->>CloudFront: Static files (JS, CSS, HTML)
-    CloudFront-->>User: React/NextJS Static Assets
+    User->>CloudFront: HTTPS Request (/)
+    CloudFront->>S3: Fetch index.html (if not cached)
+    S3-->>CloudFront: Static files (HTML, JS, CSS)
+    CloudFront-->>User: React/NextJS App loads
     
-    User->>ALB: API Request /api/*
-    ALB->>ECS_Backend: Route to backend target group
+    Note over User,ALB: Frontend calls Backend API
+    User->>ALB: GET /api/* (HTTPS)
+    ALB->>ECS_Backend: Route /api/* to backend-tg
     ECS_Backend->>RDS: Database Query
     RDS-->>ECS_Backend: Query Result
-    ECS_Backend-->>User: API Response
+    ECS_Backend-->>User: JSON Response
 ```
+
+## Frontend to Backend Communication
+
+The React/NextJS frontend (hosted on S3 + CloudFront) communicates with the Backend API (ECS Fargate + ALB) via HTTPS requests.
+
+### Communication Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                     User's Browser                                  │
+│                                                                     │
+│  ┌─────────────────┐     ┌─────────────────┐                       │
+│  │  React App      │     │  API Calls      │                       │
+│  │  (from S3/CF)   │────▶│  POST /api/*    │                       │
+│  │                 │     │  GET /api/*     │                       │
+│  └─────────────────┘     └────────┬────────┘                       │
+└──────────────────────────────────┼──────────────────────────────────┘
+                                   │ HTTPS
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                         CloudFront                                   │
+│                     ai-infra-cf.cloudfront.net                       │
+│                                                                     │
+│  ┌─────────────────┐     ┌─────────────────┐                       │
+│  │  Static Origin  │     │  API Proxy      │                       │
+│  │  (S3: /*)       │     │  (ALB: /api/*)  │◀──────────────────────┘
+│  │                 │     │                 │     Routes to ALB
+│  └─────────────────┘     └────────┬────────┘
+└──────────────────────────────────┼──────────────────────────────────┘
+                                   │ HTTPS
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                   Application Load Balancer                          │
+│                        ai-infra-alb                                 │
+│                                                                     │
+│  Security Group: Allow 443 from 0.0.0.0/0                          │
+│  Listener: HTTPS (443) with ACM certificate                         │
+│                                                                     │
+│  ┌─────────────────────────────────────────────────────────────┐    │
+│  │  Target Group: ai-infra-backend-tg                          │    │
+│  │  - Protocol: HTTP                                           │    │
+│  │  - Port: 8000 (Django) or 3000 (NodeJS)                    │    │
+│  │  - Health Check: /health                                   │    │
+│  └─────────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                    ECS Fargate (Private Subnet)                     │
+│                                                                     │
+│  ┌─────────────────┐                                               │
+│  │  Backend Task   │                                               │
+│  │  Django/NodeJS  │◀── Secrets Manager (DB credentials)           │
+│  │                 │                                               │
+│  │  Health: /health│──▶ RDS PostgreSQL                            │
+│  └─────────────────┘                                               │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Frontend Configuration
+
+The frontend application needs to know the backend API URL. This is configured via environment variable at build time:
+
+| Variable | Value | Example |
+|----------|-------|---------|
+| `NEXT_PUBLIC_API_URL` | Backend API base URL | `https://api.example.com` |
+| `REACT_APP_API_URL` | Backend API base URL (CRA) | `https://api.example.com` |
+
+### CORS Configuration
+
+Backend must allow requests from CloudFront domain:
+
+```python
+# Django CORS settings (django-cors-headers)
+CORS_ALLOWED_ORIGINS = [
+    "https://ai-infra-cf.cloudfront.net",
+    "https://api.example.com",  # Custom domain (v2)
+]
+
+# NodeJS Express CORS
+app.use(cors({
+    origin: ['https://ai-infra-cf.cloudfront.net', 'https://api.example.com']
+}));
+```
+
+### CloudFront Behavior for API
+
+| Setting | Value |
+|---------|-------|
+| Path Pattern | `/api/*` |
+| Origin | ALB (ai-infra-alb-xxx.elb.amazonaws.com) |
+| Viewer Protocol | HTTPS only |
+| Allowed Methods | GET, POST, PUT, DELETE, OPTIONS |
+| Cache Policy | CachingDisabled (no caching for API) |
+| Origin Protocol | HTTPS only |
+| Origin SSL | TLS 1.2+ |
 
 ## AWS Services Configuration
 
@@ -195,14 +292,24 @@ sequenceDiagram
 | Type | Application |
 | Scheme | Internet-facing |
 | IP Address Type | IPv4 |
-| Security Group | Allow 80, 443 |
+| Security Group | Allow 443 (HTTPS only) |
 | Target Groups | ai-infra-backend-tg |
 
 #### ALB Routing Rules
 
 | Path Pattern | Target Group | Priority |
 |--------------|--------------|----------|
-| /api/* | ai-infra-backend-tg | 1 |
+| /* | ai-infra-backend-tg | 1 |
+
+#### CORS Headers
+
+Configure ALB to add CORS headers (or handle in backend):
+
+| Header | Value |
+|--------|-------|
+| Access-Control-Allow-Origin | `https://ai-infra-cf.cloudfront.net` |
+| Access-Control-Allow-Methods | GET, POST, PUT, DELETE, OPTIONS |
+| Access-Control-Allow-Headers | Content-Type, Authorization |
 
 ### ECS Cluster
 
@@ -268,13 +375,30 @@ sequenceDiagram
 | Price Class | All edge locations |
 | SSL Certificate | ACM (us-east-1) |
 | Viewer Protocol | HTTPS only |
-| Allowed Methods | GET, HEAD, OPTIONS |
+| Allowed Methods | GET, HEAD, OPTIONS, POST, PUT, DELETE |
 | Compress | Yes (gzip, brotli) |
-| Default TTL | 86400 (1 day) |
-| Max TTL | 31536000 (1 year) |
+
+#### Behavior 1: Static Content (Default)
+
+| Setting | Value |
+|---------|-------|
+| Path Pattern | `/*` (default) |
 | Origin | ai-infra-frontend.s3.amazonaws.com |
 | Cache Policy | CachingOptimized |
-| Viewer Request | Path pattern for /api/* → ALB |
+| Default TTL | 86400 (1 day) |
+| Max TTL | 31536000 (1 year) |
+
+#### Behavior 2: API Proxy
+
+| Setting | Value |
+|---------|-------|
+| Path Pattern | `/api/*` |
+| Origin | ai-infra-alb-xxx.elb.amazonaws.com |
+| Cache Policy | CachingDisabled |
+| Origin Protocol | HTTPS only |
+| Allowed Methods | GET, HEAD, OPTIONS, POST, PUT, DELETE |
+| Forward Headers | None (all) |
+| Query Forwarding | Forward all |
 
 ### RDS PostgreSQL
 
