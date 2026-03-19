@@ -91,7 +91,7 @@ Deploy managed MySQL 8.0 database with high availability, configure S3 + CloudFr
 <deferred>
 ## Deferred Ideas
 
-- **ECS Fargate compute configuration** — Phase 3 (CPU, Memory, Task sizing)
+- **ECS Fargate compute** — Phase 3 (CPU, Memory, Task sizing, Auto-scaling)
 - **RDS Proxy** — Phase 3 (ECS connection pooling to RDS)
 
 </deferred>
