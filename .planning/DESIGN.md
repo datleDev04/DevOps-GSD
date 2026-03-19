@@ -18,18 +18,23 @@ graph TB
         end
         
         subgraph PrivateSubnet["Private Subnets (AZs)"]
-            ECSBackend["ECS Tasks - Backend"]
-            ECSFrontend["ECS Tasks - Frontend"]
+            ECSBackend["ECS Tasks - Backend\n(Django/NodeJS)"]
             NAT["NAT Gateway"]
         end
         
         subgraph DatabaseSubnet["Database Subnets (Isolated)"]
             RDS["RDS PostgreSQL\nMulti-AZ"]
         end
-        
+    end
+    
+    subgraph AWS["AWS Services"]
         subgraph ECR["ECR Registry"]
             ECRBackend["Backend Repo"]
-            ECRFrontend["Frontend Repo"]
+        end
+        
+        subgraph CDN["CDN & Static Hosting"]
+            S3["S3 Bucket\n(Frontend Static)"]
+            CloudFront["CloudFront Distribution"]
         end
         
         subgraph IAM["IAM Roles"]
@@ -42,20 +47,18 @@ graph TB
         end
     end
     
-    Internet["Internet Users"] --> ALB
-    ALB --> ECSFrontend
+    InternetUsers["Internet Users"] --> CloudFront
+    CloudFront --> S3
+    
+    APIUsers["API Users"] --> ALB
     ALB --> ECSBackend
-    ECSFrontend --> NAT
     ECSBackend --> NAT
-    ECSBackend --> RDS
     NAT --> IGW
-    IGW --> Internet
+    IGW --> InternetUsers
     
+    ECSBackend --> RDS
     ECSBackend --> Secrets
-    ECSFrontend --> Secrets
-    
     ECSBackend --> ECRBackend
-    ECSFrontend --> ECRFrontend
 ```
 
 ## Network Architecture
@@ -87,7 +90,7 @@ graph TB
 │ 10.0.11.0/24│         │ 10.0.12.0/24│           │ 10.0.13.0/24│
 │             │         │             │           │             │
 │  - ECS      │         │  - ECS      │           │  - ECS      │
-│    Backend  │         │    Backend  │           │    Frontend │
+│    Backend  │         │    Backend  │           │    Backend  │
 └─────────────┘         └─────────────┘           └─────────────┘
          │                      │                         │
          └──────────────────────┼─────────────────────────┘
@@ -106,6 +109,28 @@ graph TB
     └─────────────────────────────────────────────────────┘
 ```
 
+### S3 + CloudFront (Outside VPC)
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Internet                                  │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+              ┌───────────────────────────┐
+              │    CloudFront             │
+              │    ai-infra-cf           │
+              │    (Global CDN)          │
+              └───────────────────────────┘
+                              │
+                              ▼
+              ┌───────────────────────────┐
+              │    S3 Bucket              │
+              │    ai-infra-frontend     │
+              │    (Static Website)       │
+              └───────────────────────────┘
+```
+
 ### Subnet Summary
 
 | Subnet Type | AZ(s) | CIDR | Purpose |
@@ -119,19 +144,19 @@ graph TB
 ```mermaid
 sequenceDiagram
     participant User
+    participant CloudFront
+    participant S3
     participant ALB
-    participant ECS_Frontend
     participant ECS_Backend
     participant RDS
-    participant Secrets
     
-    User->>ALB: HTTPS Request
-    ALB->>ECS_Frontend: Route to frontend target group
-    ECS_Frontend-->>User: React/NextJS Static Assets
+    User->>CloudFront: HTTPS Request (static assets)
+    CloudFront->>S3: Fetch from origin (if not cached)
+    S3-->>CloudFront: Static files (JS, CSS, HTML)
+    CloudFront-->>User: React/NextJS Static Assets
+    
     User->>ALB: API Request /api/*
     ALB->>ECS_Backend: Route to backend target group
-    ECS_Backend->>Secrets: Get DB credentials
-    Secrets-->>ECS_Backend: Credentials
     ECS_Backend->>RDS: Database Query
     RDS-->>ECS_Backend: Query Result
     ECS_Backend-->>User: API Response
@@ -171,14 +196,13 @@ sequenceDiagram
 | Scheme | Internet-facing |
 | IP Address Type | IPv4 |
 | Security Group | Allow 80, 443 |
-| Target Groups | ai-infra-frontend-tg, ai-infra-backend-tg |
+| Target Groups | ai-infra-backend-tg |
 
 #### ALB Routing Rules
 
 | Path Pattern | Target Group | Priority |
 |--------------|--------------|----------|
 | /api/* | ai-infra-backend-tg | 1 |
-| /* | ai-infra-frontend-tg | 2 |
 
 ### ECS Cluster
 
@@ -202,17 +226,17 @@ sequenceDiagram
 | Environment | FARGATE |
 | Network Mode | awsvpc |
 
-#### Frontend Task (React/NextJS)
+#### Frontend Static Deployment (S3 + CloudFront)
 
 | Component | Configuration |
 |-----------|---------------|
-| Task Name | ai-infra-frontend |
-| CPU | 256 vCPU (0.25 GB) |
-| Memory | 512 MB |
-| Container Port | 3000 |
-| Health Check | / |
-| Environment | FARGATE |
-| Network Mode | awsvpc |
+| S3 Bucket | ai-infra-frontend |
+| Bucket Policy | Deny non-CloudFront access |
+| CloudFront | ai-infra-cf-distribution |
+| Origin Access | Origin Access Identity (OAI) |
+| Price Class | Use all edge locations |
+| Viewer Protocol | Redirect HTTP to HTTPS |
+| Compressions | Enabled (gzip, brotli) |
 
 ### ECS Service Auto-Scaling
 
@@ -223,6 +247,34 @@ sequenceDiagram
 | Scalable Dimension | ECS:service:DesiredCount |
 | Target CPU | 70% |
 | Target Memory | 80% |
+
+### S3 Bucket (Frontend Static)
+
+| Component | Configuration |
+|-----------|---------------|
+| Bucket Name | ai-infra-frontend |
+| Versioning | Enabled |
+| Encryption | AES-256 (SSE-S3) |
+| Public Access | Blocked |
+| Origin Access Identity | CloudFront OAI |
+| Website Hosting | Enabled (index.html, error.html) |
+| Lifecycle Rule | Move to IA after 30 days |
+
+### CloudFront Distribution
+
+| Component | Configuration |
+|-----------|---------------|
+| Distribution Name | ai-infra-cf |
+| Price Class | All edge locations |
+| SSL Certificate | ACM (us-east-1) |
+| Viewer Protocol | HTTPS only |
+| Allowed Methods | GET, HEAD, OPTIONS |
+| Compress | Yes (gzip, brotli) |
+| Default TTL | 86400 (1 day) |
+| Max TTL | 31536000 (1 year) |
+| Origin | ai-infra-frontend.s3.amazonaws.com |
+| Cache Policy | CachingOptimized |
+| Viewer Request | Path pattern for /api/* → ALB |
 
 ### RDS PostgreSQL
 
@@ -243,7 +295,6 @@ sequenceDiagram
 | Repository | Configuration |
 |------------|---------------|
 | ai-infra-backend | Lifecycle policy: keep last 10 images |
-| ai-infra-frontend | Lifecycle policy: keep last 10 images |
 | Scan on Push | Enabled |
 
 ### IAM Roles
@@ -329,6 +380,8 @@ All resources follow: `{env}-{project}-{resource_name}`
 | VPC | {env}-{project}-vpc | ai-infra-vpc |
 | Subnet | {env}-{project}-{type}{az} | ai-infra-public-1a |
 | ALB | {env}-{project}-alb | ai-infra-alb |
+| CloudFront | {env}-{project}-cf | ai-infra-cf |
+| S3 Bucket | {env}-{project}-frontend | ai-infra-frontend |
 | ECS Cluster | {env}-{project}-cluster | ai-infra-cluster |
 | Task Definition | {env}-{project}-{service} | ai-infra-backend |
 | RDS Instance | {env}-{project}-db | ai-infra-db |
@@ -363,10 +416,11 @@ All resources include mandatory tags:
    - ECR Repositories
    - IAM Roles
 
-2. **Phase 2: Database Layer**
+2. **Phase 2: Database & CDN Layer**
+   - S3 Bucket for Frontend static assets
+   - CloudFront Distribution
    - RDS PostgreSQL setup
    - Secrets Manager configuration
-   - Database security groups
 
 3. **Phase 3: Compute Layer**
    - ECS Cluster

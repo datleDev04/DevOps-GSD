@@ -8,10 +8,10 @@
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
 | 1 | Network Foundation | VPC, subnets, networking infrastructure | NET-01 to NET-07, ECR-01 to ECR-03, IAC-01 to IAC-03, SEC-01 to SEC-04 | 10 |
-| 2 | Database Layer | RDS PostgreSQL with Multi-AZ, Secrets Manager | RDS-01 to RDS-06 | 6 |
-| 3 | Compute Layer | ECS Fargate cluster, services, ALB integration | ALB-01 to ALB-06, ECS-01 to ECS-09 | 15 |
+| 2 | Database & CDN | RDS PostgreSQL, S3 + CloudFront for static hosting | RDS-01 to RDS-06, CDN-01 to CDN-06 | 12 |
+| 3 | Compute Layer | ECS Fargate cluster, services, ALB integration | ALB-01 to ALB-06, ECS-01 to ECS-07 | 13 |
 
-**Total Coverage:** 28/28 requirements mapped ✓
+**Total Coverage:** 25/25 requirements mapped ✓
 
 ---
 
@@ -40,12 +40,13 @@
 
 ---
 
-## Phase 2: Database Layer
+## Phase 2: Database & CDN Layer
 
-**Goal:** Deploy managed PostgreSQL database with high availability and secure credential management.
+**Goal:** Deploy managed PostgreSQL database with high availability and configure S3 + CloudFront for Frontend static hosting.
 
 ### Requirements Covered
 - RDS-01 to RDS-06 (Database)
+- CDN-01 to CDN-06 (CDN & Static Hosting)
 
 ### Success Criteria
 
@@ -55,6 +56,12 @@
 4. Automated backups configured with 7-day retention
 5. Security group allows ECS access on port 5432
 6. Database credentials stored in Secrets Manager
+7. S3 bucket created for Frontend static assets
+8. S3 bucket policy restricts access to CloudFront only
+9. CloudFront distribution created
+10. CloudFront configured with S3 origin access identity
+11. HTTPS enabled with CloudFront
+12. Caching and compression enabled
 
 ---
 
@@ -70,19 +77,17 @@
 
 1. ECS cluster created with Fargate capacity provider
 2. Backend task definition created (Django/NodeJS)
-3. Frontend task definition created (React/NextJS)
-4. Task execution role with ECR pull permissions
-5. Task role with Secrets Manager access
-6. Backend ECS service running with desired count
-7. Frontend ECS service running with desired count
-8. ALB configured with HTTPS listener
-9. Backend target group with health checks
-10. Frontend target group with health checks
-11. Routing rules: /api/* → Backend, /* → Frontend
-12. ECS security group allowing ALB traffic
-13. Auto-scaling configured for 2-10 tasks
-14. Services respond to health checks
-15. End-to-end connectivity verified
+3. Task execution role with ECR pull permissions
+4. Task role with Secrets Manager access
+5. Backend ECS service running with desired count
+6. ALB configured with HTTPS listener
+7. Backend target group with health checks
+8. Routing rules: /api/* → Backend
+9. ECS security group allowing ALB traffic
+10. Auto-scaling configured for 2-10 tasks
+11. Services respond to health checks
+12. End-to-end connectivity verified
+13. Frontend accessible via CloudFront URL
 
 ---
 
@@ -113,6 +118,12 @@
 | RDS-04 | Phase 2 | Pending |
 | RDS-05 | Phase 2 | Pending |
 | RDS-06 | Phase 2 | Pending |
+| CDN-01 | Phase 2 | Pending |
+| CDN-02 | Phase 2 | Pending |
+| CDN-03 | Phase 2 | Pending |
+| CDN-04 | Phase 2 | Pending |
+| CDN-05 | Phase 2 | Pending |
+| CDN-06 | Phase 2 | Pending |
 | ALB-01 | Phase 3 | Pending |
 | ALB-02 | Phase 3 | Pending |
 | ALB-03 | Phase 3 | Pending |
@@ -126,9 +137,7 @@
 | ECS-05 | Phase 3 | Pending |
 | ECS-06 | Phase 3 | Pending |
 | ECS-07 | Phase 3 | Pending |
-| ECS-08 | Phase 3 | Pending |
-| ECS-09 | Phase 3 | Pending |
 
 ---
 *Roadmap created: 2026-03-19*
-*Last updated: 2026-03-19 after initial roadmap*
+*Last updated: 2026-03-19 after updating FE to S3+CloudFront*

@@ -39,17 +39,24 @@
 - [ ] **ALB-05**: Configure health checks for target groups
 - [ ] **ALB-06**: Set up listeners and routing rules
 
+### CDN & Static Hosting
+
+- [ ] **CDN-01**: Create S3 bucket for Frontend static assets
+- [ ] **CDN-02**: Configure S3 bucket policy for CloudFront OAI access
+- [ ] **CDN-03**: Create CloudFront distribution for Frontend
+- [ ] **CDN-04**: Configure CloudFront with S3 origin access identity
+- [ ] **CDN-05**: Enable CloudFront caching and compression
+- [ ] **CDN-06**: Configure CloudFront security (HTTPS only, WAF optional)
+
 ### Container Platform (ECS)
 
 - [ ] **ECS-01**: Create ECS cluster using Fargate capacity provider
 - [ ] **ECS-02**: Create Task Definition for Backend (Django/NodeJS)
-- [ ] **ECS-03**: Create Task Definition for Frontend (React/NextJS)
-- [ ] **ECS-04**: Configure task execution IAM role
-- [ ] **ECS-05**: Configure task role for Secrets Manager access
-- [ ] **ECS-06**: Create Backend ECS Service with desired count
-- [ ] **ECS-07**: Create Frontend ECS Service with desired count
-- [ ] **ECS-08**: Configure service auto-scaling policies
-- [ ] **ECS-09**: Set up security groups for ECS tasks
+- [ ] **ECS-03**: Configure task execution IAM role
+- [ ] **ECS-04**: Configure task role for Secrets Manager access
+- [ ] **ECS-05**: Create Backend ECS Service with desired count
+- [ ] **ECS-06**: Configure service auto-scaling policies
+- [ ] **ECS-07**: Set up security groups for ECS tasks
 
 ### Infrastructure as Code
 
@@ -88,13 +95,14 @@
 | ECR-01 - ECR-03 | Phase 1 | Pending |
 | RDS-01 - RDS-06 | Phase 2 | Pending |
 | ALB-01 - ALB-06 | Phase 2 | Pending |
-| ECS-01 - ECS-09 | Phase 3 | Pending |
+| CDN-01 - CDN-06 | Phase 2 | Pending |
+| ECS-01 - ECS-07 | Phase 3 | Pending |
 | IAC-01 - IAC-03 | Phase 1 | Pending |
 | SEC-01 - SEC-04 | Phase 1 | Pending |
 
 **Coverage:**
-- v1 requirements: 28 total
-- Mapped to phases: 28
+- v1 requirements: 25 total
+- Mapped to phases: 25
 - Unmapped: 0 ✓
 
 ---
