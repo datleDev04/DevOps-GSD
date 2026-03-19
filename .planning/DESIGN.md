@@ -23,7 +23,7 @@ graph TB
         end
         
         subgraph DatabaseSubnet["Database Subnets (Isolated)"]
-            RDS["RDS PostgreSQL\nMulti-AZ"]
+            RDS["RDS MySQL 8.0\nMulti-AZ"]
         end
     end
     
@@ -105,7 +105,7 @@ graph TB
     │                   Isolated 1a   Isolated 1b          │
     │                   10.0.21.0/24   10.0.22.0/24        │
     │                                                         │
-    │                   - RDS PostgreSQL (Multi-AZ)        │
+    │                   - RDS MySQL 8.0 (Multi-AZ)         │
     └─────────────────────────────────────────────────────┘
 ```
 
@@ -137,7 +137,7 @@ graph TB
 |-------------|-------|------|---------|
 | Public | us-east-1a, us-east-1b | 10.0.1.0/24, 10.0.2.0/24 | ALB, NAT Gateway |
 | Private | us-east-1a, us-east-1b, us-east-1c | 10.0.11.0/24, 10.0.12.0/24, 10.0.13.0/24 | ECS Tasks |
-| Database | us-east-1a, us-east-1b | 10.0.21.0/24, 10.0.22.0/24 | RDS Primary/Standby |
+| Database | us-east-1a, us-east-1b | 10.0.21.0/24, 10.0.22.0/24 | RDS MySQL Primary/Standby |
 
 ## Data Flow
 
@@ -158,7 +158,7 @@ sequenceDiagram
     Note over User,ALB: Frontend calls Backend API
     User->>ALB: GET /api/* (HTTPS)
     ALB->>ECS_Backend: Route /api/* to backend-tg
-    ECS_Backend->>RDS: Database Query
+    ECS_Backend->>RDS: MySQL Query
     RDS-->>ECS_Backend: Query Result
     ECS_Backend-->>User: JSON Response
 ```
@@ -293,7 +293,8 @@ app.use(cors({
 | Scheme | Internet-facing |
 | IP Address Type | IPv4 |
 | Security Group | Allow 443 (HTTPS only) |
-| Target Groups | ai-infra-backend-tg |
+| Target Group | ai-infra-backend-tg |
+| Health Check | /health endpoint (HTTP) |
 
 #### ALB Routing Rules
 
@@ -318,6 +319,7 @@ Configure ALB to add CORS headers (or handle in backend):
 | Cluster Name | ai-infra-cluster |
 | Capacity Provider | FARGATE, FARGATE_SPOT |
 | VPC | ai-infra-vpc |
+| Instance Type | Fargate (serverless) |
 
 ### ECS Task Definitions
 
@@ -400,19 +402,20 @@ Configure ALB to add CORS headers (or handle in backend):
 | Forward Headers | None (all) |
 | Query Forwarding | Forward all |
 
-### RDS PostgreSQL
+### RDS MySQL 8.0
 
 | Component | Configuration |
 |-----------|---------------|
-| Instance Class | db.t3.medium |
-| Engine | PostgreSQL 15.x |
+| Instance Class | db.t3.micro |
+| Engine | MySQL 8.0 |
 | Storage | 20 GB (gp3) |
-| Multi-AZ | Yes (Primary + Standby) |
+| Multi-AZ | stg/prod: Yes | dev: No |
 | Public Access | No |
 | Subnet Group | ai-infra-db-subnet-group |
-| Security Group | Allow 5432 from ECS SG |
+| Security Group | Allow 3306 from ECS SG |
 | Backup Retention | 7 days |
 | Encryption | AES-256 (RDS managed) |
+| CloudWatch Logs | Slow query log, Error log |
 
 ### ECR Repositories
 
@@ -474,6 +477,15 @@ Configure ALB to add CORS headers (or handle in backend):
 | Secret Type | Other type (JSON) |
 | Keys | username, password, engine, host, port, dbname |
 
+### RDS Instance Configuration
+
+| Setting | dev | stg | prod |
+|---------|-----|-----|------|
+| Instance Class | db.t3.micro | db.t3.micro | db.t3.micro |
+| Multi-AZ | No | Yes | Yes |
+| Storage | 20 GB gp3 | 20 GB gp3 | 20 GB gp3 |
+| Storage Auto-Scaling | Yes | Yes | Yes |
+
 ### Security Groups
 
 #### ALB Security Group
@@ -493,7 +505,7 @@ Configure ALB to add CORS headers (or handle in backend):
 
 | Rule | Source | Port |
 |------|--------|------|
-| Allow from ECS | ai-infra-ecs-sg | 5432 |
+| Allow from ECS | ai-infra-ecs-sg | 3306 |
 
 ## Resource Naming Convention
 
@@ -542,8 +554,8 @@ All resources include mandatory tags:
 
 2. **Phase 2: Database & CDN Layer**
    - S3 Bucket for Frontend static assets
-   - CloudFront Distribution
-   - RDS PostgreSQL setup
+   - CloudFront Distribution (all edge locations)
+   - RDS MySQL 8.0 setup
    - Secrets Manager configuration
 
 3. **Phase 3: Compute Layer**
@@ -554,3 +566,4 @@ All resources include mandatory tags:
 
 ---
 *Design created: 2026-03-19*
+*Last updated: 2026-03-19 after updating to MySQL 8.0*

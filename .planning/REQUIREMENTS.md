@@ -20,14 +20,15 @@
 - [ ] **ECR-01**: Create ECR repository for Backend Docker images
 - [ ] **ECR-02**: Configure lifecycle policies for image retention
 
-### Database (RDS)
+### Database (RDS MySQL)
 
-- [ ] **RDS-01**: Create RDS PostgreSQL instance in isolated subnets
-- [ ] **RDS-02**: Configure Multi-AZ deployment for high availability
-- [ ] **RDS-03**: Set up parameter groups with UTF-8 encoding
+- [ ] **RDS-01**: Create RDS MySQL 8.0 instance in isolated subnets
+- [ ] **RDS-02**: Configure Multi-AZ deployment for stg/prod (dev: single-AZ)
+- [ ] **RDS-03**: Set up parameter groups with utf8mb4 encoding
 - [ ] **RDS-04**: Configure automated backups with retention policy
-- [ ] **RDS-05**: Create security group allowing ECS connection on port 5432
+- [ ] **RDS-05**: Create security group allowing ECS connection on port 3306
 - [ ] **RDS-06**: Configure database credentials via Secrets Manager
+- [ ] **RDS-07**: Enable CloudWatch exports for slow query and error logs
 
 ### Load Balancer (ALB)
 
@@ -42,9 +43,9 @@
 
 - [ ] **CDN-01**: Create S3 bucket for Frontend static assets
 - [ ] **CDN-02**: Configure S3 bucket policy for CloudFront OAI access
-- [ ] **CDN-03**: Create CloudFront distribution for Frontend
+- [ ] **CDN-03**: Create CloudFront distribution for Frontend (all edge locations)
 - [ ] **CDN-04**: Configure CloudFront with S3 origin access identity
-- [ ] **CDN-05**: Enable CloudFront caching and compression
+- [ ] **CDN-05**: Enable CloudFront caching and compression (pay-as-you-go)
 - [ ] **CDN-06**: Configure CloudFront security (HTTPS only)
 - [ ] **CDN-07**: Configure CloudFront origin for Backend API (/api/* path)
 
@@ -98,14 +99,14 @@
 | SEC-01 - SEC-04 | Phase 1 | Pending |
 | ALB-01 - ALB-06 | Phase 2 | Pending |
 | CDN-01 - CDN-07 | Phase 2 | Pending |
-| RDS-01 - RDS-06 | Phase 2 | Pending |
+| RDS-01 - RDS-07 | Phase 2 | Pending |
 | ECS-01 - ECS-07 | Phase 3 | Pending |
 
 **Coverage:**
-- v1 requirements: 26 total
-- Mapped to phases: 26
+- v1 requirements: 27 total
+- Mapped to phases: 27
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-03-19*
-*Last updated: 2026-03-19 after initial definition*
+*Last updated: 2026-03-19 after updating to MySQL 8.0*
