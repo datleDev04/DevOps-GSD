@@ -1,15 +1,16 @@
 # Roadmap: Ai-Infra
 
 **Created:** 2026-03-19
-**Phases:** 3 | **Requirements:** 26
+**Phases:** 4 | **Requirements:** 26 + CI/CD
 
 ## Phase Overview
 
 | # | Phase | Goal | Requirements | Success Criteria |
 |---|-------|------|--------------|------------------|
 | 1 | Network Foundation | VPC, subnets, networking infrastructure | NET-01 to NET-07, ECR-01 to ECR-02, IAC-01 to IAC-03, SEC-01 to SEC-04 | 10 |
-| 2 | Database & CDN | RDS PostgreSQL, S3 + CloudFront for static hosting, ALB | RDS-01 to RDS-06, ALB-01 to ALB-06, CDN-01 to CDN-07 | 13 |
+| 2 | Database & CDN | RDS MySQL, S3 + CloudFront for static hosting, ALB | RDS-01 to RDS-07, ALB-01 to ALB-06, CDN-01 to CDN-07 | 13 |
 | 3 | Compute Layer | ECS Fargate cluster, services | ECS-01 to ECS-07 | 13 |
+| 4 | CI/CD Pipeline | Deployment automation, zero-downtime, rollback | CICD-01 to CICD-07 | 10 |
 
 **Total Coverage:** 26/26 requirements mapped ✓
 
@@ -89,6 +90,33 @@
 11. End-to-end connectivity verified
 12. Frontend accessible via CloudFront URL
 13. Frontend can call Backend API via CloudFront /api/* proxy
+
+---
+
+## Phase 4: CI/CD Pipeline
+
+**Goal:** Set up CI/CD pipeline for automated deployments with zero-downtime releases and rollback capabilities.
+
+### Requirements Covered
+- CICD-01 to CICD-07 (CI/CD Pipeline)
+
+### Success Criteria
+
+1. CI/CD pipeline configured (GitHub Actions or CodePipeline)
+2. Automated testing on pull requests
+3. Automated deployment to dev environment
+4. Manual promotion to stg/prod environments
+5. Zero-downtime deployment (rolling update)
+6. Health check verification before completing deployment
+7. Automatic rollback on deployment failure
+8. Deployment history and logging
+9. Secrets management in CI/CD pipeline
+10. Docker image tagging strategy
+
+### Gray Areas (TBD)
+- CI/CD platform: GitHub Actions vs AWS CodePipeline
+- Deployment strategy: Rolling update vs Blue/Green
+- Approval gates for production deployments
 
 ---
 
