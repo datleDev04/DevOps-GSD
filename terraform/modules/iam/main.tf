@@ -3,7 +3,7 @@
 
 # ECS Task Execution Role (fetches images from ECR, logs to CW)
 resource "aws_iam_role" "ecs_execution_role" {
-  name = "${var.environment}-${var.project}-ecs-execution-role"
+  name = "${var.stage}-${var.project}-ecs-execution-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -17,8 +17,6 @@ resource "aws_iam_role" "ecs_execution_role" {
       }
     ]
   })
-
-  tags = var.tags
 }
 
 resource "aws_iam_role_policy_attachment" "ecs_execution_policy" {
@@ -28,7 +26,7 @@ resource "aws_iam_role_policy_attachment" "ecs_execution_policy" {
 
 # ECS Task Role (the identity of the running container)
 resource "aws_iam_role" "ecs_task_role" {
-  name = "${var.environment}-${var.project}-ecs-task-role"
+  name = "${var.stage}-${var.project}-ecs-task-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -42,8 +40,6 @@ resource "aws_iam_role" "ecs_task_role" {
       }
     ]
   })
-
-  tags = var.tags
 }
 
 output "ecs_execution_role_arn" {

@@ -2,21 +2,21 @@
 # Creates VPC, Subnets, IGW, NAT GW, and Route Tables
 
 resource "aws_vpc" "main" {
-  cidr_block           = var.vpc_cidr
-  enable_dns_hostnames = true
+  cidr_block            = var.vpc_cidr
+  enable_dns_hostnames  = true
   enable_dns_resolution = true
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-vpc"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-vpc"
+  }
 }
 
 resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.main.id
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-igw"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-igw"
+  }
 }
 
 # Public Subnets
@@ -27,9 +27,9 @@ resource "aws_subnet" "public" {
   availability_zone       = var.azs[count.index]
   map_public_ip_on_launch = true
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-public-${var.azs[count.index]}"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-public-${var.azs[count.index]}"
+  }
 }
 
 # Private Subnets
@@ -39,9 +39,9 @@ resource "aws_subnet" "private" {
   cidr_block        = var.private_subnets[count.index]
   availability_zone = var.azs[count.index]
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-private-${var.azs[count.index]}"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-private-${var.azs[count.index]}"
+  }
 }
 
 # Isolated Subnets (Database)
@@ -51,18 +51,18 @@ resource "aws_subnet" "isolated" {
   cidr_block        = var.isolated_subnets[count.index]
   availability_zone = var.azs[count.index]
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-isolated-${var.azs[count.index]}"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-isolated-${var.azs[count.index]}"
+  }
 }
 
 # NAT Gateway (Single for dev/stg to save cost, Multi-AZ for prod)
 resource "aws_eip" "nat" {
-  count = var.single_nat_gateway ? 1 : length(var.public_subnets)
+  count  = var.single_nat_gateway ? 1 : length(var.public_subnets)
   domain = "vpc"
-  tags  = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-nat-eip-${count.index + 1}"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-nat-eip-${count.index + 1}"
+  }
 }
 
 resource "aws_nat_gateway" "nat" {
@@ -70,9 +70,9 @@ resource "aws_nat_gateway" "nat" {
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-nat-${count.index + 1}"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-nat-${count.index + 1}"
+  }
 
   depends_on = [aws_internet_gateway.igw]
 }
@@ -86,9 +86,9 @@ resource "aws_route_table" "public" {
     gateway_id = aws_internet_gateway.igw.id
   }
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-public-rt"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-public-rt"
+  }
 }
 
 resource "aws_route_table" "private" {
@@ -100,17 +100,17 @@ resource "aws_route_table" "private" {
     nat_gateway_id = var.single_nat_gateway ? aws_nat_gateway.nat[0].id : aws_nat_gateway.nat[count.index % length(aws_nat_gateway.nat)].id
   }
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-private-rt-${var.azs[count.index]}"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-private-rt-${var.azs[count.index]}"
+  }
 }
 
 resource "aws_route_table" "isolated" {
   vpc_id = aws_vpc.main.id
 
-  tags = merge(var.tags, {
-    Name = "${var.environment}-${var.project}-isolated-rt"
-  })
+  tags = {
+    Name = "${var.stage}-${var.project}-isolated-rt"
+  }
 }
 
 # Associations

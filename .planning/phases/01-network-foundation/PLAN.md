@@ -13,12 +13,13 @@ Establish the VPC, subnets, networking infrastructure, ECR repositories, and Ter
 7. ECR repositories created for backend and frontend images.
 8. Terraform project structure established with modules.
 9. Remote state backend configured (S3 + DynamoDB).
-10. All resources tagged with Environment and ManagedBy: "DatLe-Agent".
+10. All resources tagged automatically via `default_tags` (Env, Project).
 
 ## Constraints
 - **Networking**: VPC with at least 2 AZs, separate Public/Private/Database subnets.
-- **Naming**: All resources follow `{env}-{project}-{resource_name}` pattern.
-- **Tagging**: Mandatory tags - `Environment`, `ManagedBy: "DatLe-Agent"`.
+- **Naming**: All resources follow `{stage}-{project}-{resource_name}` pattern.
+- **Tagging**: Mandatory `default_tags` block using `Env` and `Project`.
+- **Provider**: Explicit `required_providers` block and `profile` attribute usage.
 - **Encryption**: All resources (ECR, DynamoDB) must be encrypted at rest.
 - **Cost**: Suggest using single NAT Gateway for non-critical environments (dev/stg).
 
@@ -38,25 +39,28 @@ Create the base module structure for Networking, IAM, and ECR.
 **Action**:
 1. Create `terraform/modules/vpc/`.
    - `main.tf`: VPC, IGW, Subnets, NAT Gateway, Route Tables.
-   - `variables.tf`: CIDR block, subnets, AZs, tags.
+   - `variables.tf`: CIDR block, subnets, AZs, `stage`, `project`.
    - `outputs.tf`: VPC ID, Subnet IDs.
 2. Create `terraform/modules/ecr/`.
    - `main.tf`: ECR repositories (backend, frontend) with lifecycle policies and encryption.
-   - `variables.tf`: Repository names, tags.
+   - `variables.tf`: Repository names, `stage`, `project`.
    - `outputs.tf`: Repository URLs.
 3. Create `terraform/modules/iam/`.
    - `main.tf`: ECS Task Execution Role and Task Role (with least privilege policies).
-   - `variables.tf`: Role names, tags.
+   - `variables.tf`: Role names, `stage`, `project`.
    - `outputs.tf`: Role ARNs.
 
 ### Step 3: Implement Environment-Specific Configuration
-Set up the `dev`, `stg`, and `prod` environments using the modules.
+Set up the `dev`, `stg`, and `prod` environments using the modules and explicit provider configuration.
 
 **Action**:
 1. Create `terraform/environments/dev/main.tf` invoking the modules.
+   - **MUST**: Include `terraform { required_providers { ... } }`.
+   - **MUST**: Use `provider "aws" { profile = var.aws_profile }`.
+   - **MUST**: Use `default_tags { tags = { Env = var.stage, Project = var.project } }`.
 2. Create `terraform/environments/stg/main.tf`.
 3. Create `terraform/environments/prod/main.tf`.
-4. Define `variables.tf` and `outputs.tf` for each environment.
+4. Define `variables.tf` and `outputs.tf` for each environment (including `aws_profile` and `stage`).
 5. Define `terraform.tfvars` for environment-specific values (CIDRs, AZs).
 
 ### Step 4: Verification & Compliance

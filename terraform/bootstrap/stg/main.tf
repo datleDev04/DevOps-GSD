@@ -2,11 +2,20 @@
 # Creates S3 bucket and DynamoDB table for remote state
 
 provider "aws" {
-  region = var.region
+  region  = var.region
+  profile = var.aws_profile
+
+  default_tags {
+    tags = {
+      Env     = var.stage
+      Project = var.project
+    }
+  }
+  }
 }
 
 resource "aws_s3_bucket" "terraform_state" {
-  bucket = "${var.environment}-${var.project}-terraform-state"
+  bucket = "${var.stage}-${var.project}-terraform-state"
 
   # Prevent accidental deletion
   lifecycle {
@@ -14,7 +23,7 @@ resource "aws_s3_bucket" "terraform_state" {
   }
 
   tags = {
-    Environment = var.environment
+    Environment = var.stage
     ManagedBy   = "DatLe-Agent"
     Project     = var.project
   }
@@ -46,7 +55,7 @@ resource "aws_s3_bucket_public_access_block" "public_access" {
 }
 
 resource "aws_dynamodb_table" "terraform_locks" {
-  name         = "${var.environment}-${var.project}-terraform-lock"
+  name         = "${var.stage}-${var.project}-terraform-lock"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "LockID"
 
@@ -56,7 +65,7 @@ resource "aws_dynamodb_table" "terraform_locks" {
   }
 
   tags = {
-    Environment = var.environment
+    Environment = var.stage
     ManagedBy   = "DatLe-Agent"
     Project     = var.project
   }

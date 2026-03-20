@@ -2,7 +2,7 @@
 # Creates repositories for backend and frontend images
 
 resource "aws_ecr_repository" "backend" {
-  name                 = "${var.environment}-${var.project}-backend"
+  name                 = "${var.stage}-${var.project}-backend"
   image_tag_mutability = "MUTABLE"
 
   image_scanning_configuration {
@@ -12,8 +12,6 @@ resource "aws_ecr_repository" "backend" {
   encryption_configuration {
     encryption_type = "AES256"
   }
-
-  tags = var.tags
 }
 
 resource "aws_ecr_lifecycle_policy" "backend" {

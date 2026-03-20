@@ -1,4 +1,4 @@
-variable "environment" {
+variable "stage" {
   description = "Environment Name"
   type        = string
 }
@@ -39,7 +39,3 @@ variable "single_nat_gateway" {
   default     = true
 }
 
-variable "tags" {
-  description = "Resource tags"
-  type        = map(string)
-}

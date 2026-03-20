@@ -33,6 +33,11 @@ Establish VPC infrastructure with proper subnet isolation (Public/Private/Databa
 - **tfvars files in vars/** — vars/dev.tfvars, vars/stg.tfvars, vars/prod.tfvars
 - **All 3 environments created in Phase 1** — dev, stg, prod
 
+### Provider Configuration
+- **AWS Profile** — Use `profile` attribute in the AWS provider block to specify the credential profile.
+- **Default Tags** — Configure `default_tags` in the AWS provider block to apply project-wide tags automatically (Environment, Project, ManagedBy).
+- **Explicit Versioning** — Every environment must explicitly define `terraform { required_providers { ... } }`.
+
 </decisions>
 
 <canonical_refs>
@@ -55,9 +60,9 @@ Establish VPC infrastructure with proper subnet isolation (Public/Private/Databa
 ## Existing Code Insights
 
 ### Project Status
-- **Greenfield project** — No existing infrastructure code
-- **Planning-only** — .planning/ contains PROJECT.md, REQUIREMENTS.md, ROADMAP.md, DESIGN.md
-- **Terraform project structure to be created**
+- **Phase 1 Implemented** — VPC, Subnets, IGW, NAT, ECR, and IAM roles created across dev, stg, prod.
+- **Terraform Structure** — `terraform/` directory established with `bootstrap/`, `environments/`, and `modules/`.
+- **Pending Updates** — Need to update existing code to use `profile` and `default_tags` in the provider block.
 
 ### Integration Points
 - VPC and networking must accommodate Phase 2 (ALB, RDS) and Phase 3 (ECS)

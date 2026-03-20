@@ -2,6 +2,12 @@ variable "region" {
   description = "AWS Region"
   type        = string
   default     = "us-east-1"
+variable "aws_profile" {
+  description = "AWS Profile Name"
+  type        = string
+  default     = "default"
+}
+
 }
 
 variable "project" {
@@ -10,7 +16,7 @@ variable "project" {
   default     = "ai-infra"
 }
 
-variable "environment" {
+variable "stage" {
   description = "Environment Name"
   type        = string
   default     = "prod"
@@ -46,12 +52,4 @@ variable "azs" {
   default     = ["us-east-1a", "us-east-1b", "us-east-1c"]
 }
 
-variable "tags" {
-  description = "Resource tags"
-  type        = map(string)
-  default = {
-    Environment = "prod"
-    ManagedBy   = "DatLe-Agent"
-    Project     = "ai-infra"
-  }
 }

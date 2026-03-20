@@ -4,13 +4,19 @@ variable "region" {
   default     = "us-east-1"
 }
 
+variable "aws_profile" {
+  description = "AWS Profile Name"
+  type        = string
+  default     = "default" # User can override this via terraform.tfvars or env var
+}
+
 variable "project" {
   description = "Project Name"
   type        = string
   default     = "ai-infra"
 }
 
-variable "environment" {
+variable "stage" {
   description = "Environment Name"
   type        = string
   default     = "dev"
@@ -46,12 +52,4 @@ variable "azs" {
   default     = ["us-east-1a", "us-east-1b"]
 }
 
-variable "tags" {
-  description = "Resource tags"
-  type        = map(string)
-  default = {
-    Environment = "dev"
-    ManagedBy   = "DatLe-Agent"
-    Project     = "ai-infra"
-  }
 }

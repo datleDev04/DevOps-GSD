@@ -19,32 +19,37 @@ terraform {
 }
 
 provider "aws" {
-  region = var.region
+  region  = var.region
+  profile = var.aws_profile
+
+  default_tags {
+    tags = {
+      Env     = var.stage
+      Project = var.project
+    }
+  }
 }
 
 module "vpc" {
-  source           = "../../modules/vpc"
-  environment      = var.environment
-  project          = var.project
-  vpc_cidr         = var.vpc_cidr
-  public_subnets   = var.public_subnets
-  private_subnets  = var.private_subnets
-  isolated_subnets = var.isolated_subnets
-  azs              = var.azs
+  source             = "../../modules/vpc"
+  environment        = var.stage
+  project            = var.project
+  vpc_cidr           = var.vpc_cidr
+  public_subnets     = var.public_subnets
+  private_subnets    = var.private_subnets
+  isolated_subnets   = var.isolated_subnets
+  azs                = var.azs
   single_nat_gateway = false
-  tags             = var.tags
 }
 
 module "ecr" {
-  source      = "../../modules/ecr"
-  environment = var.environment
-  project     = var.project
-  tags        = var.tags
+  source  = "../../modules/ecr"
+  stage   = var.stage
+  project = var.project
 }
 
 module "iam" {
-  source      = "../../modules/iam"
-  environment = var.environment
-  project     = var.project
-  tags        = var.tags
+  source  = "../../modules/iam"
+  stage   = var.stage
+  project = var.project
 }

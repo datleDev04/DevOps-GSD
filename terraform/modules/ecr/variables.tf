@@ -1,4 +1,4 @@
-variable "environment" {
+variable "stage" {
   description = "Environment Name"
   type        = string
 }
@@ -8,7 +8,3 @@ variable "project" {
   type        = string
 }
 
-variable "tags" {
-  description = "Resource tags"
-  type        = map(string)
-}

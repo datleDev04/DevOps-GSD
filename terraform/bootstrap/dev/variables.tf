@@ -2,6 +2,12 @@ variable "region" {
   description = "AWS Region"
   type        = string
   default     = "us-east-1"
+  variable "aws_profile" {
+    description = "AWS Profile Name"
+    type        = string
+    default     = "default"
+  }
+
 }
 
 variable "project" {
@@ -10,7 +16,7 @@ variable "project" {
   default     = "ai-infra"
 }
 
-variable "environment" {
+variable "stage" {
   description = "Environment Name"
   type        = string
   default     = "dev"
