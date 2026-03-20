@@ -6,22 +6,19 @@ Establish the managed RDS MySQL database, S3 static assets bucket, CloudFront di
 ## Roadmap Success Criteria
 1. RDS MySQL 8.0 instance deployed in isolated subnets.
 2. Multi-AZ enabled for stg/prod (dev: single-AZ).
-3. Parameter group configured with `utf8mb4` encoding.
-4. Automated backups configured with 7-day retention.
-5. Security group allows ECS access on port 3306 (Phase 3 integration).
-6. Database credentials stored in AWS Secrets Manager.
-7. CloudWatch exports for slow query and error logs enabled.
-8. S3 bucket created for Frontend static assets with encryption.
-9. CloudFront distribution created with Origin Access Control (OAC).
-10. ALB created in public subnets with health check and target group.
-11. CloudFront `/api/*` path configured to proxy requests to the ALB.
-12. All resources tagged with Environment and `ManagedBy: "DatLe-Agent"`.
+3. Database configuration uses environment-level variables for sizing (instance_class, allocated_storage).
+4. Database Identity is dynamic (`db_username` and `db_name` are passed as variables).
+5. Database credentials stored in AWS Secrets Manager as a combined JSON object (username + password).
+6. CloudFront distribution created with Origin Access Control (OAC).
+7. ALB created in public subnets with health check and target group.
+8. All resources tagged via `default_tags` (Env, Project).
 
 ## Constraints
-- **Naming**: `{env}-{project}-{resource_name}` pattern.
-- **Security**: RDS and S3 must be encrypted at rest. No public access to S3.
+- **Naming**: `{stage}-{project}-{resource_name}` pattern.
+- **Tagging**: Mandatory `default_tags` (Env, Project).
+- **Security**: RDS and S3 encrypted. No public S3 access.
 - **Cost**: `gp3` storage for RDS. Single-AZ for `dev`.
-- **Database**: MySQL 8.0.35+ instead of PostgreSQL.
+- **Provider**: Support `aws_profile` and explicit `required_providers`.
 
 ## Execution Steps
 
@@ -31,11 +28,11 @@ Create the RDS module and instantiate it for all environments.
 **Action**:
 1. Create `terraform/modules/rds/`.
    - `main.tf`: RDS instance, subnet group, parameter group, security group.
-   - `variables.tf`: Engine, version, instance class, storage, Multi-AZ flag, VPC ID, isolation subnet IDs.
+   - `variables.tf`: `db_username`, `db_name`, `instance_class`, `allocated_storage`, `multi_az`, etc.
    - `outputs.tf`: Instance endpoint, security group ID.
 2. Create `terraform/modules/secrets/`.
-   - `main.tf`: Secrets Manager secret and version (initial placeholder credentials).
-   - `variables.tf`: Secret name, initial payload.
+   - `main.tf`: Secrets Manager secret and version (JSON with username/password).
+   - `variables.tf`: Initial credentials map.
    - `outputs.tf`: Secret ARN.
 
 ### Step 2: Establish Load Balancing Layer (ALB)
@@ -60,8 +57,9 @@ Create the CDN module for static hosting and API proxying.
 Update `terraform/environments/` to include the new modules.
 
 **Action**:
-1. Update `dev/main.tf`, `stg/main.tf`, `prod/main.tf` to invoke `rds`, `alb`, `secrets`, and `cdn` modules.
-2. Update `terraform.tfvars` for each environment with new specific values (Multi-AZ flag, instance types).
+1. Update `dev/main.tf`, `stg/main.tf`, `prod/main.tf` to invoke new modules.
+   - **MUST**: Pass `stage = var.stage` and `project = var.project`.
+2. Update `variables.tf` and `terraform.tfvars` for each environment.
 
 ### Step 5: Verification & Security
 Finalize with check-in.

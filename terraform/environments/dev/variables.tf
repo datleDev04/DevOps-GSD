@@ -52,4 +52,34 @@ variable "azs" {
   default     = ["us-east-1a", "us-east-1b"]
 }
 
+
+variable "db_password" {
+  description = "RDS Master Password"
+  type        = string
+  sensitive   = true
+  default     = "change-me-later"
+}
+
+variable "db_username" {
+  description = "RDS Master Username"
+  type        = string
+  default     = "dev_admin"
+}
+
+variable "db_name" {
+  description = "RDS Database Name"
+  type        = string
+  default     = "ai_infra"
+}
+
+variable "rds_instance_class" {
+  description = "RDS Instance Class"
+  type        = string
+  default     = "db.t3.micro"
+}
+
+variable "rds_allocated_storage" {
+  description = "RDS Allocated Storage"
+  type        = number
+  default     = 20
 }

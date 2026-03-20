@@ -2,12 +2,12 @@ variable "region" {
   description = "AWS Region"
   type        = string
   default     = "us-east-1"
+}
+
 variable "aws_profile" {
   description = "AWS Profile Name"
   type        = string
-  default     = "default"
-}
-
+  default     = "default" # User can override this via terraform.tfvars or env var
 }
 
 variable "project" {
@@ -52,4 +52,34 @@ variable "azs" {
   default     = ["us-east-1a", "us-east-1b"]
 }
 
+
+variable "db_password" {
+  description = "RDS Master Password"
+  type        = string
+  sensitive   = true
+  default     = "change-me-later"
+}
+
+variable "db_username" {
+  description = "RDS Master Username"
+  type        = string
+  default     = "stg_admin"
+}
+
+variable "db_name" {
+  description = "RDS Database Name"
+  type        = string
+  default     = "ai_infra"
+}
+
+variable "rds_instance_class" {
+  description = "RDS Instance Class"
+  type        = string
+  default     = "db.t3.small"
+}
+
+variable "rds_allocated_storage" {
+  description = "RDS Allocated Storage"
+  type        = number
+  default     = 20
 }

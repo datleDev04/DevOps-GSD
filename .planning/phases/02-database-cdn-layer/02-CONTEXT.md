@@ -17,8 +17,12 @@ Deploy managed MySQL 8.0 database with high availability, configure S3 + CloudFr
 
 ### Database Engine
 - **MySQL 8.0** — User specified MySQL instead of PostgreSQL
-- Instance Class: **db.t3.micro** (2 vCPU, 4 GiB RAM)
-- Storage: **gp3** with **20 GB** initial, **auto-scaling enabled**
+- **Instance Class**: Variable per environment (default: `db.t3.micro`)
+- **Allocated Storage**: Variable per environment (default: `20` GB)
+- **Database Identity**:
+  - `db_username`: Dynamic (default: `${stage}_admin`)
+  - `db_name`: Project-based (default: `${project}`)
+  - **Secrets**: Both username and password are stored in AWS Secrets Manager as a JSON object.
 
 ### RDS Logging
 - **CloudWatch export**: Slow query log + Error logs
@@ -32,7 +36,13 @@ Deploy managed MySQL 8.0 database with high availability, configure S3 + CloudFr
 ### CloudFront Configuration
 - **Price Class**: All edge locations (global coverage)
 - **Cost optimization**: Aggressive caching to minimize requests
-- **Billing**: Pay-as-you-go (standard CloudFront model, no upfront costs)
+- **Billing**: Pay-as-you-go (standard CloudFront model)
+
+### Provider & Naming Standards
+- **Variable**: Use `stage` instead of `environment`.
+- **Tagging**: Use `Env` and `Project` in the `default_tags` block.
+- **Profile**: Support `aws_profile` for credentials.
+- **Explicit Versioning**: Mandatory `required_providers` blocks.
 
 ### RDS Proxy
 - **Deferred to Phase 3** — Connection pooling for ECS tasks handled in compute layer
@@ -62,9 +72,9 @@ Deploy managed MySQL 8.0 database with high availability, configure S3 + CloudFr
 ## Existing Code Insights
 
 ### Project Status
-- **Greenfield IaC project** — Terraform modules to be created
-- **Module structure from Phase 1**: vpc/, iam/, ecr/, security/, modules/
-- **New modules needed**: rds/, alb/, cdn/, secrets/
+- **Phase 1 Completed** — Network foundation (VPC, Subnets, ECR, IAM) established with `stage`, `Env`, and `Project` standards.
+- **Module structure from Phase 1**: vpc/, iam/, ecr/, modules/
+- **New modules to be created**: rds/, alb/, cdn/, secrets/
 
 ### Integration Points
 - RDS security group created in Phase 1 (referenced by RDS module)
@@ -73,9 +83,9 @@ Deploy managed MySQL 8.0 database with high availability, configure S3 + CloudFr
 - Secrets Manager stores DB credentials (Phase 1 already configured IAM for this)
 
 ### Changes Required
-- Update DESIGN.md: Change PostgreSQL to MySQL 8.0
-- Update REQUIREMENTS.md: Change engine from PostgreSQL to MySQL
-- Update module structure: Add rds/, alb/, cdn/ directories
+- **RDS Module**: Add `db_username` and `db_name` variables.
+- **Environment Config**: Lift-up `instance_class` and `allocated_storage` to environment variables.
+- **Secrets Module**: Store JSON payload with `username` and `password`.
 
 </code_context>
 
