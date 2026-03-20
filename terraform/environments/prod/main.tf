@@ -1,5 +1,5 @@
 # Dev Environment
-# Uses modules/vpc, modules/ecr, modules/iam
+# Uses modules/vpc, modules/ecr, modules/iam, modules/rds, modules/alb, modules/cdn, modules/ecs-cluster, modules/ecs-service, modules/rds-proxy
 
 terraform {
   backend "s3" {
@@ -92,4 +92,63 @@ module "cdn" {
   stage        = var.stage
   project      = var.project
   alb_dns_name = module.alb.alb_dns_name
+}
+
+# --- Phase 3 Compute ---
+
+module "ecs_cluster" {
+  source  = "../../modules/ecs-cluster"
+  stage   = var.stage
+  project = var.project
+}
+
+module "rds_proxy" {
+  source         = "../../modules/rds-proxy"
+  stage          = var.stage
+  project        = var.project
+  vpc_id         = module.vpc.vpc_id
+  vpc_cidr       = var.vpc_cidr
+  subnet_ids     = module.vpc.private_subnet_ids
+  db_instance_id = module.rds.db_instance_id
+  secret_arn     = module.secrets.secret_arn
+}
+
+module "ecs_service" {
+  source                = "../../modules/ecs-service"
+  stage                 = var.stage
+  project               = var.project
+  region                = var.region
+  vpc_id                = module.vpc.vpc_id
+  private_subnet_ids    = module.vpc.private_subnet_ids
+  alb_security_group_id = module.alb.alb_security_group_id
+  cluster_id            = module.ecs_cluster.cluster_id
+  cluster_name          = module.ecs_cluster.cluster_name
+  target_group_arn      = module.alb.target_group_arn
+  image_url             = "${module.ecr.backend_repository_url}:latest"
+  execution_role_arn    = module.iam.ecs_execution_role_arn
+  task_role_arn         = module.iam.ecs_task_role_arn
+  min_tasks             = 1
+  max_tasks             = 5
+}
+
+# --- Network Connectivity (Decoupled to avoid cycles) ---
+
+# Allow ECS to connect to RDS Proxy
+resource "aws_security_group_rule" "ecs_to_rds_proxy" {
+  type                     = "ingress"
+  from_port                = 3306
+  to_port                  = 3306
+  protocol                 = "tcp"
+  security_group_id        = module.rds_proxy.proxy_security_group_id
+  source_security_group_id = module.ecs_service.ecs_security_group_id
+}
+
+# Allow RDS Proxy to connect to RDS
+resource "aws_security_group_rule" "rds_proxy_to_rds" {
+  type                     = "ingress"
+  from_port                = 3306
+  to_port                  = 3306
+  protocol                 = "tcp"
+  security_group_id        = module.rds.db_security_group_id
+  source_security_group_id = module.rds_proxy.proxy_security_group_id
 }

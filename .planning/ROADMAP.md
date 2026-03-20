@@ -12,7 +12,7 @@
 | 3 | Compute Layer | ECS Fargate cluster, services | ECS-01 to ECS-07 | 13 |
 | 4 | CI/CD Pipeline | Deployment automation, zero-downtime, rollback | CICD-01 to CICD-07 | 10 |
 
-**Total Coverage:** 26/26 requirements mapped (23 completed) ✓
+**Total Coverage:** 26/26 requirements mapped (36 completed) ✓
 
 ---
 
@@ -159,13 +159,19 @@
 | CDN-05 | Phase 2 | Completed |
 | CDN-06 | Phase 2 | Completed |
 | CDN-07 | Phase 2 | Completed |
-| ECS-01 | Phase 3 | Pending |
-| ECS-02 | Phase 3 | Pending |
-| ECS-03 | Phase 3 | Pending |
-| ECS-04 | Phase 3 | Pending |
-| ECS-05 | Phase 3 | Pending |
-| ECS-06 | Phase 3 | Pending |
-| ECS-07 | Phase 3 | Pending |
+| ECS-01 | Phase 3 | Completed |
+| ECS-02 | Phase 3 | Completed |
+| ECS-03 | Phase 3 | Completed |
+| ECS-04 | Phase 3 | Completed |
+| ECS-05 | Phase 3 | Completed |
+| ECS-06 | Phase 3 | Completed |
+| ECS-07 | Phase 3 | Completed |
+| RST-01 | Phase 3 | Completed |
+| RST-02 | Phase 3 | Completed |
+| RST-03 | Phase 3 | Completed |
+| RST-04 | Phase 3 | Completed |
+| RST-05 | Phase 3 | Completed |
+| RST-06 | Phase 3 | Completed |
 
 ---
 *Roadmap created: 2026-03-19*

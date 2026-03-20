@@ -27,14 +27,6 @@ resource "aws_security_group" "rds" {
   description = "Security group for RDS"
   vpc_id      = var.vpc_id
 
-  # Ingress to be added in Phase 3 for ECS access
-  # For now, placeholder or allow VPC CIDR
-  ingress {
-    from_port   = 3306
-    to_port     = 3306
-    protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
-  }
 
   egress {
     from_port   = 0
@@ -72,4 +64,8 @@ output "db_instance_endpoint" {
 
 output "db_security_group_id" {
   value = aws_security_group.rds.id
+}
+
+output "db_instance_id" {
+  value = aws_db_instance.main.id
 }

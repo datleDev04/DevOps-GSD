@@ -56,3 +56,9 @@ variable "multi_az" {
   type        = bool
   default     = false
 }
+
+variable "allowed_security_groups" {
+  description = "Security groups allowed to connect to RDS"
+  type        = list(string)
+  default     = []
+}

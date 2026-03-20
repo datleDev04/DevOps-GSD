@@ -14,6 +14,7 @@ Deploy ECS Fargate cluster with Backend services (Django/NodeJS), configure auto
 ## Implementation Decisions
 
 ### Fargate Compute
+- **CPU Architecture**: **ARM64 (AWS Graviton)** for price/performance (Rule 05)
 - **Task Size**: 0.5 vCPU, 1 GB RAM
 - **Container Port**: 8000 (Django)
 - **Capacity Provider**: Fargate only (no Fargate Spot)
@@ -23,6 +24,12 @@ Deploy ECS Fargate cluster with Backend services (Django/NodeJS), configure auto
 - **CPU Threshold**: 80%
 - **Min/Max Tasks**: 1-5 (per-environment)
 - **Scaling Cooldown**: Standard AWS ECS defaults
+
+### Provider & Naming Standards
+- **Variable**: Use `stage` instead of `environment`.
+- **Tagging**: Use `Env` and `Project` in the `default_tags` block.
+- **Profile**: Support `aws_profile` for credentials.
+- **Explicit Versioning**: Mandatory `required_providers` blocks.
 
 ### RDS Proxy
 - **Enabled**: Yes, for ECS connection pooling
@@ -73,10 +80,9 @@ Deploy ECS Fargate cluster with Backend services (Django/NodeJS), configure auto
 ## Existing Code Insights
 
 ### Project Status
-- **Greenfield IaC project** — Terraform modules to be created
-- **Module structure from Phase 1**: vpc/, iam/, ecr/, security/, modules/
-- **Modules created in Phase 2**: rds/, alb/, cdn/, secrets/
-- **New modules needed for Phase 3**: ecs/, proxy/
+- **Phase 1 & 2 Completed** — Network foundation (VPC, Subnets, ECR, IAM, RDS, ALB, CDN) established with `stage`, `Env`, and `Project` standards.
+- **Module structure**: vpc/, iam/, ecr/, rds/, alb/, cdn/, secrets/
+- **New modules for Phase 3**: ecs-cluster/, ecs-service/, rds-proxy/
 
 ### Integration Points
 - ECS tasks connect to RDS via RDS Proxy (new module)

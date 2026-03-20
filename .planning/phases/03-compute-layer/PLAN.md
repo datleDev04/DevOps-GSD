@@ -17,10 +17,12 @@ Establish the ECS Fargate cluster, task definitions, and services for the backen
 11. End-to-end connectivity verified (Internet -> CF -> ALB -> ECS -> RDS Proxy -> RDS).
 
 ## Constraints
-- **Naming**: `{env}-{project}-{resource_name}` pattern.
-- **Cost**: Use **Graviton (ARM64)** for Fargate tasks (per Rule 05).
-- **Security**: ECS tasks stay in private subnets. ALB is the only entry point.
+- **Naming**: `{stage}-{project}-{resource_name}` pattern.
+- **Tagging**: Mandatory `default_tags` (Env, Project).
+- **Cost**: Use **Graviton (ARM64)** for Fargate.
+- **Security**: Private subnet tasks. No direct ingress to ECS.
 - **Sizing**: Default task size 0.5 vCPU / 1 GB RAM.
+- **Provider**: Support `aws_profile` and explicit `required_providers`.
 
 ## Execution Steps
 
@@ -55,9 +57,9 @@ Create the module for running the backend container.
 Update `terraform/environments/` to include the compute layer.
 
 **Action**:
-1. Update `dev/main.tf`, `stg/main.tf`, `prod/main.tf` to invoke `rds-proxy`, `ecs-cluster`, and `ecs-service` modules.
-2. Link the ALB target group ARN from Phase 2 to the `ecs-service` module.
-3. Define `terraform.tfvars` for environment-specific scaling limits (Min/Max tasks).
+1. Update `dev/main.tf`, `stg/main.tf`, `prod/main.tf` to invoke compute modules.
+   - **MUST**: Pass `stage = var.stage` and `project = var.project`.
+2. Update `variables.tf` and `terraform.tfvars` for each environment.
 
 ### Step 5: Verification & Governance
 Finalize and check-in.
