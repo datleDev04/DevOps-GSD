@@ -1,0 +1,19 @@
+# --- AI Agent Folders ---
+# Keep the rules and skills (The Brain)
+!.agents/rules/*.md
+!.agents/skills/**/*.md
+
+# Ignore local AI state and sensitive configs
+.gemini/
+.claude/
+.agent_history/
+*.log
+
+# --- DevOps Safety ---
+# NEVER push these
+.terraform/
+*.tfstate
+*.tfstate.backup
+.env
+*.pem
+credentials.json
